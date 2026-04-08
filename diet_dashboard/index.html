@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de definición</title>
+  <meta name="description" content="Seguimiento diario de calorías, proteína, entrenamiento, déficit y evolución de peso.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">GitHub Pages · móvil primero</p>
+        <h1>Dashboard de definición</h1>
+        <p class="hero-copy">
+          Histórico diario de dieta, entrenamiento, déficit, peso estimado y progreso mensual.
+          Pensado para que lo abras desde el móvil y te sirva como panel real de control.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button class="ghost-btn" id="copyPromptBtn">Copiar prompt diario</button>
+        <a class="ghost-btn" href="#parserSection">Pegar resumen del día</a>
+      </div>
+    </header>
+
+    <section class="top-controls card">
+      <div>
+        <h2>Vista</h2>
+        <p class="muted">Filtra el tramo de histórico que quieres ver en las gráficas.</p>
+      </div>
+      <div class="filter-group" id="rangeFilters">
+        <button class="filter-btn active" data-range="all">Todo</button>
+        <button class="filter-btn" data-range="60">60 días</button>
+        <button class="filter-btn" data-range="30">30 días</button>
+        <button class="filter-btn" data-range="14">14 días</button>
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summaryCards"></section>
+
+    <section class="card explanation-card">
+      <div class="card-header">
+        <h2>Cómo está calculado</h2>
+      </div>
+      <div class="note-list" id="metaNotes"></div>
+    </section>
+
+    <section class="chart-grid two-col">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Peso real vs estimado</h2>
+            <p class="muted">Comparación entre peso ancla, tendencia lineal y modelo por déficit acumulado.</p>
+          </div>
+        </div>
+        <canvas id="weightChart"></canvas>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>% graso orientativo</h2>
+            <p class="muted">Estimación visual, útil para tendencia pero no como medición exacta.</p>
+          </div>
+        </div>
+        <canvas id="bodyFatChart"></canvas>
+      </article>
+    </section>
+
+    <section class="chart-grid two-col">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Calorías diarias</h2>
+            <p class="muted">Barras por día y media móvil de 7 días.</p>
+          </div>
+        </div>
+        <canvas id="caloriesChart"></canvas>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Proteína diaria</h2>
+            <p class="muted">Con línea objetivo para definición.</p>
+          </div>
+        </div>
+        <canvas id="proteinChart"></canvas>
+      </article>
+    </section>
+
+    <section class="chart-grid two-col">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Déficit / superávit</h2>
+            <p class="muted">Valores positivos = día útil para bajar. Negativos = te pasaste.</p>
+          </div>
+        </div>
+        <canvas id="deficitChart"></canvas>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Entrenamiento</h2>
+            <p class="muted">Gasto estimado del entrenamiento y actividad del día.</p>
+          </div>
+        </div>
+        <canvas id="exerciseChart"></canvas>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Heatmap del histórico</h2>
+          <p class="muted">Cada bloque representa un día. Más intenso = mejor déficit.</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span>Superávit</span>
+        <div class="legend-scale">
+          <span class="legend-box legend-0"></span>
+          <span class="legend-box legend-1"></span>
+          <span class="legend-box legend-2"></span>
+          <span class="legend-box legend-3"></span>
+          <span class="legend-box legend-4"></span>
+        </div>
+        <span>Déficit fuerte</span>
+      </div>
+      <div id="heatmap" class="heatmap"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Resumen mensual</h2>
+          <p class="muted">Promedios para ver de verdad cómo ha ido cada tramo.</p>
+        </div>
+      </div>
+      <div id="monthlyCards" class="monthly-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Últimos días cargados</h2>
+          <p class="muted">Vista rápida del tramo final de tu histórico.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Día</th>
+              <th>Fecha</th>
+              <th>Kcal</th>
+              <th>Prot</th>
+              <th>Entreno</th>
+              <th>Déficit</th>
+              <th>Peso est.</th>
+            </tr>
+          </thead>
+          <tbody id="recentDaysBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="parserSection">
+      <div class="card-header">
+        <div>
+          <h2>Pega aquí el resumen del día</h2>
+          <p class="muted">La web no guarda cambios por sí sola. Esta caja te convierte el texto en una entrada lista para pegar en <code>data.json</code>.</p>
+        </div>
+      </div>
+
+      <div class="parser-layout">
+        <div>
+          <label for="dailyInput" class="label">Resumen diario</label>
+          <textarea id="dailyInput" placeholder="Pega aquí el resumen del día tal y como te lo devuelva el chat..."></textarea>
+          <div class="parser-actions">
+            <button id="parseDailyBtn" class="primary-btn">Convertir a JSON</button>
+            <button id="clearDailyBtn" class="ghost-btn">Limpiar</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="parserOutput" class="label">Entrada generada</label>
+          <pre id="parserOutput">Aquí aparecerá el JSON listo para copiar.</pre>
+          <div class="parser-actions">
+            <button id="copyJsonBtn" class="ghost-btn">Copiar JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="prompt-box" open>
+        <summary>Prompt recomendado para tu chat diario</summary>
+        <pre id="dailyPrompt"></pre>
+      </details>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
